@@ -89,9 +89,10 @@ window.addEventListener('resize',()=>run());
   <div class="js-tabs" id="tabs">
     <div class="js-seg" role="group" aria-label="视图">
       <button type="button" data-tab="sales" aria-pressed="true">① 销售报表</button>
-      <button type="button" data-tab="RMB" aria-pressed="false">② 人民币账目</button>
-      <button type="button" data-tab="KRW" aria-pressed="false">③ 韩元账目</button>
-      <button type="button" data-tab="alloc" aria-pressed="false">④ 利润分配</button>
+      <button type="button" data-tab="income" aria-pressed="false">② 收入报表</button>
+      <button type="button" data-tab="RMB" aria-pressed="false">③ 人民币账目</button>
+      <button type="button" data-tab="KRW" aria-pressed="false">④ 韩元账目</button>
+      <button type="button" data-tab="alloc" aria-pressed="false">⑤ 利润分配</button>
     </div>
     <div class="js-chips" data-draw="chips"></div>
   </div>
@@ -146,11 +147,41 @@ window.addEventListener('resize',()=>run());
     </div>
   </section>
 
+  <section class="js-block" id="inc" hidden>
+    <div class="js-cards3">
+      <div class="js-card" id="inc-rmb"><h3>人民币收入</h3><div class="js-big"><span data-draw="val" data-source="summary" data-field="income" data-where="currency=RMB" data-fmt="RMB">—</span></div><div class="js-sub">公售（换汇后）+ 二级市场</div></div>
+      <div class="js-card" id="inc-krw"><h3>韩元收入</h3><div class="js-big"><span data-draw="val" data-source="summary" data-field="income" data-where="currency=KRW" data-fmt="KRW">—</span></div><div class="js-sub">团票 + GMM + 二级市场现场</div></div>
+      <div class="js-card" id="inc-ded"><h3>票面到实收的扣减（韩元）</h3><div class="js-big"><span data-draw="val" data-source="income_total" data-field="deduct" data-row="0" data-fmt="KRW">—</span></div><div class="js-sub">公售佣金 + 团票税费 + GMM 未确认订单</div></div>
+    </div>
+
+    <div class="js-card" id="inc-flow">
+      <h2>各收入来源：从票面到实收</h2>
+      <p class="js-hint">票面金额 − 扣减 = 实收；公售实收韩元再按 0.00496 换成人民币入账。</p>
+      <div class="js-tblwrap">
+        <table class="js-tbl" data-source="income_report" data-row-key="source,currency">
+          <thead><tr><th data-field="source">收入来源</th><th class="r" data-field="face">票面 / 订单金额</th><th data-field="deduct_label">扣减项</th><th class="r" data-field="deduct">扣减金额</th><th class="r" data-field="net">实收</th><th class="r" data-field="amount">入账金额</th></tr></thead>
+          <tbody data-draw="inc-flow-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="js-grid2">
+      <div class="js-card" id="inc-share-rmb">
+        <h2>人民币收入构成</h2>
+        <div class="js-chart" data-draw="inc-share" data-cur="RMB" data-source="income" style="min-height:80px"></div>
+      </div>
+      <div class="js-card" id="inc-share-krw">
+        <h2>韩元收入构成</h2>
+        <div class="js-chart" data-draw="inc-share" data-cur="KRW" data-source="income" style="min-height:80px"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="js-block" id="ledger" hidden>
     <div class="js-cards3">
       <div class="js-card" id="kpi-income"><h3>收入</h3><div class="js-big dash-skeleton" data-draw="kpi" data-field="income">—</div><div class="js-sub" data-draw="k-income-sub"></div></div>
       <div class="js-card" id="kpi-expense"><h3>支出</h3><div class="js-big dash-skeleton" data-draw="kpi" data-field="expense">—</div><div class="js-sub" data-draw="k-expense-sub"></div></div>
-      <div class="js-card" id="kpi-balance"><h3>利润 = 收入 − 支出</h3><div class="js-big dash-skeleton" data-draw="kpi" data-field="balance">—</div><div class="js-sub">分配见「④ 利润分配」</div></div>
+      <div class="js-card" id="kpi-balance"><h3>利润 = 收入 − 支出</h3><div class="js-big dash-skeleton" data-draw="kpi" data-field="balance">—</div><div class="js-sub">分配见「⑤ 利润分配」</div></div>
     </div>
 
     <div class="js-grid2">
@@ -293,16 +324,17 @@ window.addEventListener('resize',()=>run());
   dash.calc('secondary_sum',{inputs:['secondary'],title:'二级市场按币种合计',description:'二级市场各收款人按币种加总的订单、各档位份数与金额。',
     fn:(secondary)=>['RMB','KRW'].map(c=>{const rows=secondary.filter(r=>r.currency===c);const o={currency:c};['orders','SVIP','FS+拍立得','2V1','2V2','HT','amount'].forEach(f=>{o[f]=r2(rows.reduce((s,r)=>s+(+r[f]||0),0));});return o;})});
 
-  const tabOf=()=>{const p=dash.params();return p.view==='ledger'?(p.cur||'RMB'):p.view==='alloc'?'alloc':'sales';};
-  const go=t=>{if(t==='alloc'||t==='sales')dash.setParams({view:t,cat:null});else dash.setParams({view:'ledger',cur:t,cat:null});dash.setLink(t.toLowerCase());};
-  const h=(location.hash||'').slice(1).toLowerCase();if(h==='rmb'||h==='krw')dash.setParams({view:'ledger',cur:h.toUpperCase()});else if(h==='alloc')dash.setParams({view:'alloc'});
+  const tabOf=()=>{const p=dash.params();return p.view==='ledger'?(p.cur||'RMB'):(p.view==='alloc'||p.view==='income')?p.view:'sales';};
+  const go=t=>{if(t==='alloc'||t==='sales'||t==='income')dash.setParams({view:t,cat:null});else dash.setParams({view:'ledger',cur:t,cat:null});dash.setLink(t.toLowerCase());};
+  const h=(location.hash||'').slice(1).toLowerCase();if(h==='rmb'||h==='krw')dash.setParams({view:'ledger',cur:h.toUpperCase()});else if(h==='alloc'||h==='income')dash.setParams({view:h});
   document.querySelectorAll('.js-seg button[data-tab]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
   let printing=false;
   const apply=()=>{const t=tabOf();
     document.querySelectorAll('.js-seg button[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
     document.querySelectorAll('#report').forEach(s=>{s.hidden=!printing&&t!=='sales';});
     document.querySelectorAll('#ledger').forEach(s=>{s.hidden=!printing&&!(t==='RMB'||t==='KRW');});
-    document.querySelectorAll('#settle').forEach(s=>{s.hidden=!printing&&t!=='alloc';});};
+    document.querySelectorAll('#settle').forEach(s=>{s.hidden=!printing&&t!=='alloc';});
+    document.querySelectorAll('#inc').forEach(s=>{s.hidden=!printing&&t!=='income';});};
   dash.onData(apply);
   window.addEventListener('beforeprint',()=>{printing=true;if(tabOf()!=='RMB'&&tabOf()!=='KRW')dash.setParams({cur:'RMB'});apply();});
   window.addEventListener('afterprint',()=>{printing=false;apply();});
@@ -325,7 +357,7 @@ window.addEventListener('resize',()=>run());
     const parts=[];
     [['transfer_rmb','RMB'],['transfer_krw','KRW']].forEach(([f,cur])=>{const rec=d.data.find(r=>r[f]>0),pay=d.data.find(r=>r[f]<0);if(!rec||!pay)return;
       parts.push(t(parts.length?' + ':`最终结算：${pay.partner} 需向 ${rec.partner} 转账 `),mk(rec,f,cur));});
-    parts.push(t('（计算过程见「④ 利润分配」）'));
+    parts.push(t('（计算过程见「⑤ 利润分配」）'));
     el.replaceChildren(...parts);
   });
   dash.draw('transfer-dir',el=>{const d=dash.data('allocation');if(!gate(el,d))return;
@@ -410,6 +442,50 @@ window.addEventListener('resize',()=>run());
       const c6=tr.insertCell();c6.textContent=r.status==='未定'?'待定':r.status;if(r.status==='未定'||r.status==='预估')c6.className='js-pend';
       const c7=tr.insertCell();c7.textContent=r.note||'';c7.className='item';
     });});
+  });
+})();
+</script>
+
+<script>
+(function(){
+  const {fmt,short,gate,tipBox,showTip,chColor,emptyRow}=window.JS;
+  const FX=0.00496;
+  dash.calc('income_report',{inputs:['tickets','income'],title:'收入：从票面到实收',description:'各收入来源的票面（或订单）金额、扣减与实收：公售票面按 4% 佣金扣减后按 0.00496 换成人民币；团票为明细合计与税后结算额之差；GMM 扣除未确认订单；二级市场按收款明细直接入账。',
+    fn:(tickets,income)=>{const g=(c,f,st)=>tickets.filter(r=>r.channel===c&&(!st||r.status===st)).reduce((s,r)=>s+(+r[f]||0),0);const inc=(s,c)=>{const r=income.find(x=>x.source===s&&x.currency===c);return r?+r.amount:null;};
+      const pf=g('公售','gross'),pn=g('公售','net'),tf=g('团票','gross'),ti=inc('韩站团票','KRW'),gf=g('GMM','gross'),gi=inc('GMM销售','KRW');
+      return [
+        {source:'公售',currency:'RMB',face:pf,face_cur:'KRW',deduct_label:'平台佣金 4%',deduct:pf-pn,net:pn,net_cur:'KRW',amount:inc('公售净票款','RMB'),note:'实收 × 0.00496 换汇；人民币服务费 ¥6,941 已列入支出'},
+        {source:'团票',currency:'KRW',face:tf,face_cur:'KRW',deduct_label:'税费（按结算单）',deduct:ti!=null?tf-ti:null,net:ti,net_cur:'KRW',amount:ti,note:'结算单税后金额'},
+        {source:'GMM',currency:'KRW',face:gf,face_cur:'KRW',deduct_label:'未确认订单 2 份',deduct:gf-g('GMM','gross','已确认'),net:gi,net_cur:'KRW',amount:gi,note:''},
+        {source:'二级市场',currency:'RMB',face:null,face_cur:'RMB',deduct_label:'',deduct:null,net:inc('二级市场','RMB'),net_cur:'RMB',amount:inc('二级市场','RMB'),note:'105 笔，sunny / 菀宁 / cici 收款'},
+        {source:'二级市场',currency:'KRW',face:null,face_cur:'KRW',deduct_label:'',deduct:null,net:inc('二级市场','KRW'),net_cur:'KRW',amount:inc('二级市场','KRW'),note:'现场 HT 3 份'}];}});
+  dash.calc('income_total',{inputs:['income_report'],title:'韩元票面扣减合计',description:'公售佣金、团票税费与 GMM 未确认订单三项扣减之和（韩元）。',
+    fn:(rows)=>[{deduct:rows.reduce((s,r)=>s+(r.deduct||0),0)}]});
+  dash.draw('inc-flow-rows',el=>{
+    const d=dash.data('income_report');el.replaceChildren();
+    if(d.status!=='ok'){emptyRow(el,6,d.status==='error'?'数据加载失败':'加载中…');return;}
+    let curShown='';
+    ['RMB','KRW'].forEach(cur=>{const rows=d.data.filter(r=>r.currency===cur);
+      const sr=el.insertRow();sr.className='sec';const sc=sr.insertCell();sc.colSpan=6;sc.textContent=cur==='RMB'?'人民币入账':'韩元入账';
+      rows.forEach(r=>{const tr=el.insertRow();tr.dataset.key=[r.source,r.currency].map(encodeURIComponent).join(',');
+        const a=tr.insertCell();a.className='strong';const i=document.createElement('span');i.className='js-mini';i.style.width='10px';i.style.background=chColor(r.source);a.append(i,document.createTextNode(r.source));if(r.note){const n=document.createElement('span');n.className='sm';n.textContent=r.note;a.append(n);}
+        const b=tr.insertCell();b.className='r';b.textContent=r.face==null?'—':fmt(r.face,r.face_cur);
+        const c=tr.insertCell();c.textContent=r.deduct_label||'—';
+        const e=tr.insertCell();e.className='r'+(r.deduct?' js-neg':'');e.textContent=r.deduct==null?'—':(r.deduct?'−'+fmt(r.deduct,r.face_cur):fmt(0,r.face_cur));
+        const f=tr.insertCell();f.className='r';f.textContent=r.net==null?'—':fmt(r.net,r.net_cur);
+        const m=tr.insertCell();m.className='r strong';m.textContent=r.amount==null?'—':fmt(r.amount,r.currency);});
+      const tt=el.insertRow();tt.className='sum';const t0=tt.insertCell();t0.colSpan=5;t0.textContent=(cur==='RMB'?'人民币':'韩元')+'收入合计';
+      const t1=tt.insertCell();t1.className='r';t1.textContent=fmt(d3.sum(rows,r=>r.amount||0),cur);});
+  });
+  dash.draw('inc-share',el=>{
+    const d=dash.data('income');if(!gate(el,d))return;el.replaceChildren();const cur=el.dataset.cur;
+    const rows=d.data.filter(r=>r.currency===cur).sort((a,b)=>b.amount-a.amount);const tot=d3.sum(rows,r=>+r.amount);
+    rows.forEach(r=>{const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:6.5em 1fr auto;gap:8px;align-items:center;margin:8px 0;font-size:var(--cds-font-size-caption)';
+      const l=document.createElement('span');l.textContent=r.source;l.style.color='var(--color-fg)';
+      const bw=document.createElement('div');bw.style.cssText='height:14px;background:color-mix(in srgb,var(--color-fg) 6%,transparent);border-radius:3px;overflow:hidden';
+      const b=document.createElement('div');b.style.cssText='height:100%;border-radius:3px';b.style.width=Math.max(1,100*r.amount/tot)+'%';b.style.background=dash.colors[0];bw.append(b);
+      const v=document.createElement('span');v.style.fontVariantNumeric='tabular-nums';v.textContent=fmt(+r.amount,cur)+' · '+d3.format('.1%')(r.amount/tot);
+      row.append(l,bw,v);el.append(row);});
   });
 })();
 </script>
