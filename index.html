@@ -81,7 +81,7 @@ window.addEventListener('resize',()=>run());
 
 <div class="js-wrap">
   <header class="js-head" id="head">
-    <p class="js-eyebrow">2026.11.21 · 首尔 · 项目最终财务结算</p>
+    <p class="js-eyebrow">2026.11.21 · 首尔 · 项目财务结算</p>
     <h1>JIMMYSEA Fan Meeting in Seoul</h1>
     <p class="js-take" id="takeaway" data-draw="takeaway">—</p>
   </header>
@@ -92,7 +92,7 @@ window.addEventListener('resize',()=>run());
       <button type="button" data-tab="income" aria-pressed="false">② 收入报表</button>
       <button type="button" data-tab="RMB" aria-pressed="false">③ 人民币账目</button>
       <button type="button" data-tab="KRW" aria-pressed="false">④ 韩元账目</button>
-      <button type="button" data-tab="alloc" aria-pressed="false">⑤ 利润分配</button>
+      <button type="button" data-tab="alloc" aria-pressed="false">⑤ 利润分配（暂定）</button>
     </div>
     <div class="js-chips" data-draw="chips"></div>
   </div>
@@ -220,7 +220,7 @@ window.addEventListener('resize',()=>run());
 
   <section class="js-block" id="settle" hidden>
     <div class="js-card js-hero" id="card-transfer">
-      <h3>最终结算：<span data-draw="transfer-dir">—</span></h3>
+      <h3>暂定结算（人民币税费待定）：<span data-draw="transfer-dir">—</span></h3>
       <div class="js-big"><span data-draw="val" data-source="allocation" data-field="transfer_rmb" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="RMBabs">—</span>　+　<span data-draw="val" data-source="allocation" data-field="transfer_krw" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="KRWabs">—</span></div>
       <div class="js-sub">规则：先返还出资（菀宁 ¥410,000，其余由 meetopia 出资），利润按 菀宁 7 : meetopia 3 分配；人民币、韩元分开算，不换汇。</div>
     </div>
@@ -266,7 +266,7 @@ window.addEventListener('resize',()=>run());
           <tbody>
             <tr><td>菀宁 应得</td><td class="r" data-draw="val" data-source="allocation" data-field="total_rmb" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="RMB">—</td><td class="r" data-draw="val" data-source="allocation" data-field="profit_krw" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="KRW">—</td></tr>
             <tr><td>− 菀宁 已收到<span class="sm">人民币：二级市场自收；韩元：韩元收入中收取的部分</span></td><td class="r" data-draw="val" data-source="allocation" data-field="held_rmb" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="RMB">—</td><td class="r" data-draw="val" data-source="allocation" data-field="held_krw" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="KRW">—</td></tr>
-            <tr class="final"><td>= meetopia 需转给菀宁</td><td class="r" data-draw="val" data-source="allocation" data-field="transfer_rmb" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="RMB">—</td><td class="r" data-draw="val" data-source="allocation" data-field="transfer_krw" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="KRW">—</td></tr>
+            <tr class="final"><td>= meetopia 需转给菀宁（暂定）</td><td class="r" data-draw="val" data-source="allocation" data-field="transfer_rmb" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="RMB">—</td><td class="r" data-draw="val" data-source="allocation" data-field="transfer_krw" data-where="partner=%E8%8F%80%E5%AE%81" data-fmt="KRW">—</td></tr>
           </tbody>
         </table>
       </div>
@@ -356,7 +356,7 @@ window.addEventListener('resize',()=>run());
     const mk=(r,f,cur)=>{const b=document.createElement('b');b.dataset.source='allocation';b.dataset.field=f;b.dataset.where='partner='+encodeURIComponent(r.partner);b.textContent=fmt(Math.abs(r[f]),cur);return b;};
     const parts=[];
     [['transfer_rmb','RMB'],['transfer_krw','KRW']].forEach(([f,cur])=>{const rec=d.data.find(r=>r[f]>0),pay=d.data.find(r=>r[f]<0);if(!rec||!pay)return;
-      parts.push(t(parts.length?' + ':`最终结算：${pay.partner} 需向 ${rec.partner} 转账 `),mk(rec,f,cur));});
+      parts.push(t(parts.length?' + ':`暂定结算（税费待定）：${pay.partner} 需向 ${rec.partner} 转账 `),mk(rec,f,cur));});
     parts.push(t('（计算过程见「⑤ 利润分配」）'));
     el.replaceChildren(...parts);
   });
